@@ -268,7 +268,7 @@ def _call_gemini(prompt: str) -> Optional[List[Dict[str, Any]]]:
         return None
 
     # Keep the model configurable so the team can change it without editing code.
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
     endpoint = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
         f"{model}:generateContent?key={api_key}"
@@ -301,10 +301,19 @@ def _call_gemini(prompt: str) -> Optional[List[Dict[str, Any]]]:
         parsed = _extract_json(text)
         if isinstance(parsed, dict):
             parsed = parsed.get("personas", [])
+
         if not isinstance(parsed, list):
-            raise ValueError("Expected a JSON list of personas.")
-        return parsed
-    except (HTTPError, URLError, KeyError, IndexError, ValueError, json.JSONDecodeError):
+            raise ValueError("Expected a JSON list of personas.") 
+
+        for persona in parsed:
+            for field in ["purchase_intent", "price_fit", "demand", "competition", "risk"]:
+                try:
+                    persona[field]=int(float(persona.get(field, 0)))   
+                except (TypeError, ValueError):
+                    persona[field]=0
+        return parsed                
+    except (HTTPError, URLError, KeyError, IndexError, ValueError, json.JSONDecodeError) as exc:
+        print("GEMINI ERROR:", exc)
         return None
 
 
